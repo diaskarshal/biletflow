@@ -9,7 +9,7 @@ import {
 import type { ReactNode } from "react";
 import { getCurrentUser, loginUser, logoutUser } from "../api/auth";
 import type { LoginData, User } from "../api/auth";
-import { ApiError, hasStoredTokens, setSessionExpiredHandler } from "../api/client";
+import { ApiError, clearTokens, hasStoredTokens, setSessionExpiredHandler } from "../api/client";
 
 type SessionStatus = "loading" | "signedOut" | "signedIn" | "unreachable";
 
@@ -37,7 +37,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
 
         try {
-            setUser(await getCurrentUser());
+            const current = await getCurrentUser();
+            if (current.is_admin) {
+                await clearTokens();
+                setUser(null);
+                setStatus("signedOut");
+                return;
+            }
+            setUser(current);
             setStatus("signedIn");
         } catch (error) {
             const serverDown =

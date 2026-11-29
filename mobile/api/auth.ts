@@ -1,4 +1,4 @@
-import { apiRequest, clearTokens, saveTokens } from "./client";
+import { ApiError, apiRequest, clearTokens, saveTokens } from "./client";
 import type { TokenPair } from "./client";
 
 type RegisterData = {
@@ -12,6 +12,7 @@ export type User = {
     email: string;
     full_name: string;
     email_verified_at: string | null;
+    is_admin: boolean;
 };
 
 export type LoginData = {
@@ -40,7 +41,12 @@ export async function loginUser(data: LoginData): Promise<User> {
         body: JSON.stringify(data),
     });
     await saveTokens(tokens);
-    return getCurrentUser();
+    const user = await getCurrentUser();
+    if (user.is_admin) {
+        await clearTokens();
+        throw new ApiError("ADMIN_NOT_ALLOWED", "Platform admins can't use the mobile app.", 403);
+    }
+    return user;
 }
 
 export async function logoutUser(): Promise<void> {
